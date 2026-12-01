@@ -1,0 +1,11 @@
+.DS_Store
+build/
+dist/
+*.app/
+*.saver/
+*.dSYM/
+*.o
+__pycache__/
+.matrix-build-*/
+MatrixWallpaper
+MatrixWallpaperPreview.png
