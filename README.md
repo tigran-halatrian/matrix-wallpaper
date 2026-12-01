@@ -22,6 +22,23 @@ Native settings with live preview and English/Russian language selection:
 
 ![Matrix settings window in English](docs/screenshots/settings.png)
 
+## Download and install (no build required)
+
+Download **MatrixWallpaper-2.1.1-macOS-universal.zip** from the
+[latest release](https://github.com/tigran-halatrian/matrix-wallpaper/releases/latest).
+It includes a universal app for Apple silicon and Intel Macs running macOS 12+.
+
+1. Unzip the download and open **MatrixWallpaper.app** from the extracted folder.
+2. Click **Install**. The app installs itself, its screen saver and its login agent for your user account.
+3. Use the **01** menu for settings. Select **Matrix** in macOS Screen Saver settings.
+
+No Python, Xcode, Terminal commands or administrator access are needed for this download.
+The build is **ad-hoc signed, not notarized**. After an initial blocked launch, macOS may
+require **System Settings → Privacy & Security → Open Anyway**; the screen saver may
+need the same approval. See [Apple's instructions](https://support.apple.com/102445).
+The installer preserves macOS security settings and existing app preferences.
+`SHA256SUMS` on the release page lets you verify the download.
+
 ## Install from source
 
 Requires macOS 12 or later, Python 3, and Xcode Command Line Tools (`xcode-select --install`).
@@ -63,12 +80,22 @@ Checks cover preference validation, persistence and synchronization, localizatio
 display changes, window ownership, pause/resume, and loading the screen-saver bundle.
 Some AppKit checks require an available macOS GUI session.
 
+To reproduce the release ZIP, including native installer/upgrade/rollback checks:
+
+```sh
+python3 package_release.py
+```
+
 Ad-hoc signatures are for local builds. Public downloaded binaries need Developer ID signing
-and notarization for normal Gatekeeper trust; this repository does not ship notarized releases.
+and notarization for normal Gatekeeper trust; current downloads are not notarized.
 
 ## Remove
 
-Select another screen saver first, then run:
+For the prebuilt download: select another screen saver, choose **01 → Quit**, then move
+`~/Applications/MatrixWallpaper.app`, `~/Library/Screen Savers/Matrix.saver` and
+`~/Library/LaunchAgents/local.matrixwallpaper.plist` to the Trash. Preferences are retained.
+
+For a source installation, select another screen saver first, then run:
 
 ```sh
 python3 build_install.py --uninstall
@@ -83,6 +110,7 @@ are retained. **Quit** in the menu stops the current session; **Launch at login*
 `MatrixSettings` and `Resources/*.lproj` provide the shared native UI.
 `MatrixWallpaper.m` manages desktop windows, the menu and power/session events;
 `MatrixScreenSaver.m` adapts the renderer to `ScreenSaverView`.
+`MatrixInstaller` provides the native per-user installer with backups and rollback.
 
 Preferences live in `~/Library/Application Support/MatrixWallpaper/Settings.plist`.
 The sandboxed screen-saver host keeps a local cache; small validated snapshots synchronize

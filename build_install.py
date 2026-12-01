@@ -74,7 +74,7 @@ def build(stage, sanitize, universal=False):
     tests = stage / "MatrixWallpaperTests"
     test_flags = ["-O1", "-g", "-fsanitize=address,undefined"] if sanitize else ["-O2"]
     shared = [ROOT / "MatrixCore.m", ROOT / "MatrixSettings.m", ROOT / "MatrixLocalization.m"]
-    common += ["-I", str(ROOT)]
+    common += ["-I", str(ROOT), f"-ffile-prefix-map={ROOT}=.", f"-fdebug-prefix-map={ROOT}=."]
     product_flags = ["-arch", "arm64", "-arch", "x86_64"] if universal else []
     copy_localizations(stage)
     run(*common, *test_flags, ROOT / "tests/MatrixWallpaperTests.m", *shared, "-o", tests)
@@ -90,8 +90,29 @@ def build(stage, sanitize, universal=False):
     shutil.copy2(ROOT / "Info.plist", bundle / "Contents/Info.plist")
     copy_localizations(bundle / "Contents/Resources")
     run("plutil", "-lint", bundle / "Contents/Info.plist")
-    run(*common, *product_flags, "-O2", ROOT / "MatrixWallpaper.m", *shared, "-o", executable)
+    run(*common, *product_flags, "-O2", ROOT / "MatrixWallpaper.m", ROOT / "MatrixInstaller.m", *shared, "-o", executable)
     executable.chmod(0o755)
+    saver = stage / "Matrix.saver"
+    saver_executable = saver / "Contents/MacOS/Matrix"
+    saver_executable.parent.mkdir(parents=True)
+    app_info = plistlib.loads((ROOT / "Info.plist").read_bytes())
+    saver_info = {
+        "CFBundleExecutable": "Matrix", "CFBundleIdentifier": "local.matrixscreensaver",
+        "CFBundleInfoDictionaryVersion": "6.0", "CFBundleName": "Matrix",
+        "CFBundleDisplayName": "Matrix", "CFBundlePackageType": "BNDL",
+        "CFBundleShortVersionString": app_info["CFBundleShortVersionString"], "CFBundleVersion": app_info["CFBundleVersion"],
+        "CFBundleDevelopmentRegion": "en", "CFBundleLocalizations": ["en", "ru"],
+        "LSMinimumSystemVersion": "12.0", "NSPrincipalClass": "MWMatrixScreenSaverView",
+    }
+    (saver / "Contents/Info.plist").write_bytes(plistlib.dumps(saver_info))
+    copy_localizations(saver / "Contents/Resources")
+    run(*common, *product_flags, "-O2", "-bundle", ROOT / "MatrixScreenSaver.m", *shared, "-o", saver_executable)
+    run("codesign", "--force", "--sign", "-", "--timestamp=none", saver)
+    run("codesign", "--verify", "--strict", "--verbose=2", saver)
+    saver_tests = stage / "MatrixSaverTests"
+    run(*common, "-O2", ROOT / "tests/MatrixSaverTests.m", "-o", saver_tests)
+    run(saver_tests, saver, env=environment)
+    shutil.copytree(saver, bundle / "Contents/Resources/Matrix.saver", symlinks=True)
     run("codesign", "--force", "--sign", "-", "--timestamp=none", bundle)
     run("codesign", "--verify", "--strict", "--verbose=2", bundle)
     # Exercise the actual bundle metadata and application entry point too.
@@ -106,25 +127,10 @@ def build(stage, sanitize, universal=False):
         if smoke.poll() is None:
             smoke.terminate()
         smoke.communicate(timeout=8)
-    saver = stage / "Matrix.saver"
-    saver_executable = saver / "Contents/MacOS/Matrix"
-    saver_executable.parent.mkdir(parents=True)
-    saver_info = {
-        "CFBundleExecutable": "Matrix", "CFBundleIdentifier": "local.matrixscreensaver",
-        "CFBundleInfoDictionaryVersion": "6.0", "CFBundleName": "Matrix",
-        "CFBundleDisplayName": "Matrix", "CFBundlePackageType": "BNDL",
-        "CFBundleShortVersionString": "2.1.0", "CFBundleVersion": "4",
-        "CFBundleDevelopmentRegion": "en", "CFBundleLocalizations": ["en", "ru"],
-        "LSMinimumSystemVersion": "12.0", "NSPrincipalClass": "MWMatrixScreenSaverView",
-    }
-    (saver / "Contents/Info.plist").write_bytes(plistlib.dumps(saver_info))
-    copy_localizations(saver / "Contents/Resources")
-    run(*common, *product_flags, "-O2", "-bundle", ROOT / "MatrixScreenSaver.m", *shared, "-o", saver_executable)
-    run("codesign", "--force", "--sign", "-", "--timestamp=none", saver)
-    run("codesign", "--verify", "--strict", "--verbose=2", saver)
-    saver_tests = stage / "MatrixSaverTests"
-    run(*common, "-O2", ROOT / "tests/MatrixSaverTests.m", "-o", saver_tests)
-    run(saver_tests, saver, env=environment)
+    installer_tests = stage / "MatrixInstallerTests"
+    run(*common, *test_flags, "-DMATRIX_INSTALLER_TESTING=1", ROOT / "tests/MatrixInstallerTests.m",
+        ROOT / "MatrixInstaller.m", "-o", installer_tests)
+    run(installer_tests, bundle, saver, env=environment)
     return bundle, saver
 
 

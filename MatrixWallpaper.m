@@ -1,4 +1,5 @@
 #import "MatrixSettings.h"
+#import "MatrixInstaller.h"
 #import "MatrixLocalization.h"
 #define L(key) MWLocalized((key), [_preferences stringForKey:@"language"])
 #import <os/log.h>
@@ -337,6 +338,7 @@ static void MWPowerChanged(void *info) {
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         NSApplication *app = NSApplication.sharedApplication;
+        if (MWHandleInstallation(NSProcessInfo.processInfo.arguments)) return EXIT_SUCCESS;
         // LSUIElement may already have selected Accessory. AppKit can return
         // NO when asked to set the policy it already has.
         if (app.activationPolicy != NSApplicationActivationPolicyAccessory &&
