@@ -12,6 +12,16 @@ Built with Objective-C, AppKit and CoreText. No third-party runtime dependencies
 - English and Russian UI: **Language → System default / English / Русский**.
 - Battery options, automatic pauses when hidden/asleep/locked, optional login startup.
 
+## Screenshots
+
+Live wallpaper:
+
+![Green binary rain on the desktop](docs/screenshots/wallpaper.png)
+
+Native settings with live preview and English/Russian language selection:
+
+![Matrix settings window in English](docs/screenshots/settings.png)
+
 ## Install from source
 
 Requires macOS 12 or later, Python 3, and Xcode Command Line Tools (`xcode-select --install`).
